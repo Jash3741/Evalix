@@ -1,16 +1,18 @@
 import type { ErrorRequestHandler,RequestHandler } from "express";
 import { createErrorResponse } from "../utils/api-response.js";
-
+import { AppError } from "../errors/app-error.js";
+import { logger } from "../config/logger.js";
 export const notFoundHandler: RequestHandler = (
-    _req,
-     res
-):void =>{
-    res.status(404).json(createErrorResponse("Route not Found"));
+    req,
+    _res,
+     next
+)=>{
+    next(new AppError(`Route ${req.method} ${req.originalUrl} not found`,404));
 };
 
 export const errorHandler: ErrorRequestHandler = (
     error:unknown,
-    _req,
+    req,
     res,
     next,
 ):void => {
@@ -18,13 +20,26 @@ export const errorHandler: ErrorRequestHandler = (
         next(error);
         return;
     }
-    if(error instanceof Error)
-    {
-        console.error(error.message);
+    if(error instanceof AppError)
+    {   
+       logger.warn({
+        err: error,
+        requestId: res.locals.requestId 
+       },error.message);
+       res.status(error.statusCode).json(
+        createErrorResponse(error.message)
+       );
+       return;
     }
-    else
-    {
-        console.error("Unknown Error",error);
-    }
-    res.status(500).json(createErrorResponse("Enternal Server Error."));
+    logger.error({
+        err:error,
+        requestId:res.locals.requestId,
+        method:req.method,
+        path:req.originalUrl,
+    },"Unexpected application error");
+    res.status(500).json(
+        createErrorResponse(
+            "Internal server error"
+        )
+    );  
 };
