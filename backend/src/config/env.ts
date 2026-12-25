@@ -5,6 +5,7 @@ interface EnvConfig {
     PORT:number;
     NODE_ENV:Environment;
     CLIENT_URL:string;
+    MONGODB_URL:string;
 }
 function parsePort(value: string | undefined):number{
     const port = Number(value ?? "5000");
@@ -32,5 +33,6 @@ function parseEnvironment(
 export const env: Readonly<EnvConfig> = {
     PORT:parsePort(process.env.PORT),
     NODE_ENV:parseEnvironment(process.env.NODE_ENV),
-    CLIENT_URL:process.env.CLIENT_URL ?? "http://localhost:5173"
+    CLIENT_URL:process.env.CLIENT_URL ?? "http://localhost:5173",
+    MONGODB_URL:process.env.MONGODB_URL ?? "mongodb://127.0.0.1:27017/evalix",
 }

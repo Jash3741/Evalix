@@ -2,24 +2,38 @@ import app from "./app.js";
 
 import { env } from "./config/env.js";
 
-const server = app.listen(
+import { logger } from "./config/logger.js";
+
+import { connectDatabase } from "./config/database.js";
+
+async function startServer(){
+    try{
+    await connectDatabase();
+    const server = app.listen
+    (
     env.PORT,
     () => {
-        console.log(
-            `Evalix server running on port ${env.PORT}`
-        );
-
-        console.log(
-            `Environment: ${env.NODE_ENV}`
-        );
+        logger.info({
+            port: env.PORT,
+            environment: env.NODE_ENV
+        }, "Evalix server started");
     }
-);
-
-server.on("error", (error: Error) => {
-    console.error(
-        "Server startup failed:",
-        error.message
     );
-
+    server.on("error", (error) => {
+        logger.fatal({
+        err: error
+     }, "HTTP server failed");
     process.exitCode = 1;
-});
+      });
+    }
+    catch(error)
+    {
+        logger.fatal(
+            { err: error },
+            "Application startup failed"
+        );
+
+        process.exitCode = 1;
+    }
+}
+void startServer();

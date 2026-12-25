@@ -1,55 +1,51 @@
 import express from "express";
+
 import cors from "cors";
 
 import { env } from "./config/env.js";
 
-import appRoutes from "./routes/app.routes.js";
+
+import { requestLogger } from "./middlewares/request-logger.middleware.js";
 
 import {
     notFoundHandler,
     errorHandler
 } from "./middlewares/error.middleware.js";
-import helmet from "helmet";
+
+import routes from "./routes/index.routes.js";
 
 const app = express();
 
-// Remove unnecessary framework identification
-app.disable("x-powered-by");
-
-// Security-related HTTP headers
-app.use(helmet());
-
-// Cross-origin browser access
+// 1. CORS
 app.use(
     cors({
         origin: env.CLIENT_URL
     })
 );
 
-// Request body parsing
-app.use(express.json({limit:"100kb"}));
+// 3. Request logging
+app.use(requestLogger);
 
-app.use(
-    express.urlencoded({
-        extended:false,
-        limit:"100kb",
-    })
-);
+// 4. Request parsing
+app.use(express.json({
+    limit: "100kb"
+}));
 
-// API routes
-// app.use("/api/v1/health", healthRoutes);
+// 5. API routes
+app.use("/api", routes);
 
-// API Info
-app.use("/api/info", appRoutes);
+// 6. Development-only runtime route
+if (env.NODE_ENV === "development") {
+    const { default: runtimeRoutes } =
+        await import("./routes/runtime.routes.js");
 
-//APP Diagnostic
-// app.use("/api/runtime", runTimeRouter);
+    app.use("/api/runtime", runtimeRoutes);
+}
 
-//handle unknown routes
-// app.use(notFound);
-
-//Global Error handling
+// 7. Unknown routes
 app.use(notFoundHandler);
+
+// 8. Centralized error handling
 app.use(errorHandler);
 
 export default app;
